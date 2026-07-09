@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markaz Daaru Sacaada - School Management</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Offline Indicator -->
+    <div id="offlineIndicator" class="offline-indicator" style="display: none;">
+        ⚠️ You are offline - Data saved to Cloud when online
+    </div>
+
+    <!-- ==================== LOGIN SECTION ==================== -->
+    <div id="loginSection" class="login-container">
+        <div class="login-left">
+            <div class="login-brand">
+                <!-- LOGO IMAGE -->
+                <img src="logo.png" alt="Markaz Daaru Sacaada Logo" class="brand-logo-img">
+                <h1 class="school-name-arabic">مركز دار السعادة</h1>
+                <p class="school-name-english">MARKAZ DAARU SACAADA</p>
+                <div class="features-list">
+                    <div class="feature"><span>🎓</span> Student Management</div>
+                    <div class="feature"><span>✅</span> Smart Attendance</div>
+                    <div class="feature"><span>💰</span> Finance & Accounting</div>
+                </div>
+            </div>
+        </div>
+        <div class="login-right">
+            <div class="login-box">
+                <div class="login-header">
+                    <img src="logo.png" alt="Logo" class="login-logo-img">
+                    <h2 class="school-name-arabic">مركز دار السعادة</h2>
+                    <p class="school-name-english">MARKAZ DAARU SACAADA</p>
+                    <p class="school-subtitle">School Management System</p>
+                </div>
+                
+                <div id="welcomeMessage" class="welcome-message" style="display: none;">
+                    <h2>Welcome! 👋</h2>
+                    <p>Logging you in...</p>
+                </div>
+
+                <form id="loginForm">
+                    <div id="errorMessage" class="message-box"></div>
+                    <div class="form-group">
+                        <label>Username *</label>
+                        <input type="text" id="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password *</label>
+                        <input type="password" id="password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Role *</label>
+                        <select id="loginRole" required>
+                            <option value="">-- Select Role --</option>
+                            <option value="manager">Administrator</option>
+                            <option value="finance">المحاسب</option>
+                            <option value="teacher_class_omar">معلم - فصل عمر</option>
+                            <option value="teacher_class_abubakar">معلم - فصل ابوبكر</option>
+                            <option value="teacher_class_khadija">معلم - فصل خديجة</option>
+                            <option value="teacher_class_hijaa1">معلم - فصل الهجاء الأول</option>
+                            <option value="teacher_class_hijaa2">معلم - فصل الهجاء الثاني</option>
+                            <option value="teacher_class_tasis">معلم - فصل التأسيس</option>
+                        </select>
+                    </div>
+                    <button type="submit" id="loginBtn" class="btn-primary btn-full">
+                        <span id="loginBtnText">Login to System</span>
+                        <span id="loginSpinner" class="spinner" style="display: none;"></span>
+                    </button>
+                </form>
+                <div class="login-footer">
+                    Demo: admin / admin123 / Administrator
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD SECTION ==================== -->
+    <div id="dashboardSection" class="dashboard-container" style="display: none;">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <!-- LOGO IMAGE IN NAVBAR -->
+                <img src="logo.png" alt="Logo" class="nav-logo-img">
+                <div>
+                    <div class="brand-text-arabic">مركز دار السعادة</div>
+                    <div class="brand-subtitle">MARKAZ DAARU SACAADA</div>
+                </div>
+            </div>
+            <div class="nav-user">
+                <div class="user-info">
+                    <div class="user-avatar">👤</div>
+                    <div class="user-details">
+                        <div class="user-name" id="userName">User</div>
+                        <span class="role-badge" id="userRole">Role</span>
+                    </div>
+                </div>
+                <button id="logoutBtn" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="main-wrapper">
+            <!-- Sidebar Menu -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h3>MAIN MENU</h3>
+                </div>
+                <ul class="menu">
+                    <li><a class="menu-item active" data-section="home">🏠 Dashboard</a></li>
+                    <li><a class="menu-item" data-section="staff" id="staffMenu" style="display:none;">👥 Staff & Payroll</a></li>
+                    <li><a class="menu-item" data-section="registration" id="registrationMenu" style="display:none;">📝 Registration</a></li>
+                    <li><a class="menu-item" data-section="students" id="studentsMenu" style="display:none;">🎓 Students</a></li>
+                    <li><a class="menu-item" data-section="graduated" id="graduatedMenu" style="display:none;">🏆 Graduated</a></li>
+                    <li><a class="menu-item" data-section="attendance" id="attendanceMenu" style="display:none;">✅ Attendance</a></li>
+                    <li><a class="menu-item" data-section="finance" id="financeMenu" style="display:none;">💰 Finance</a></li>
+                    <li><a class="menu-item" data-section="archives" id="archivesMenu" style="display:none;"> Archives</a></li>
+                    <li><a class="menu-item" data-section="reports" id="reportsMenu" style="display:none;"> Reports</a></li>
+                    <li><a class="menu-item" data-section="about" id="aboutMenu" style="display:none;">ℹ️ About</a></li>
+                    <li><a class="menu-item" data-section="settings" id="settingsMenu" style="display:none;">⚙️ Settings</a></li>
+                </ul>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="content">
+                <div class="section-header">
+                    <h1 id="dashboardWelcome">Welcome back!</h1>
+                    <div class="current-date" id="currentDate"></div>
+                </div>
+
+                <!-- HOME / DASHBOARD SECTION -->
+                <div id="homeSection" class="section active">
+                    <div class="stats-grid">
+                        <div class="stat-card stat-primary">
+                            <div class="stat-icon-wrapper">👥</div>
+                            <div class="stat-info"><h3 id="totalStudents">0</h3><p>Total Students</p></div>
+                        </div>
+                        <div class="stat-card stat-success">
+                            <div class="stat-icon-wrapper">✅</div>
+                            <div class="stat-info"><h3 id="todayAttendance">0</h3><p>Present Today</p></div>
+                        </div>
+                        <div class="stat-card stat-info">
+                            <div class="stat-icon-wrapper"></div>
+                            <div class="stat-info"><h3 id="totalRequirements">$0</h3><p>Total Requirements</p></div>
+                        </div>
+                        <div class="stat-card stat-success">
+                            <div class="stat-icon-wrapper"></div>
+                            <div class="stat-info"><h3 id="totalCollected">$0</h3><p>Total Collected</p></div>
+                        </div>
+                        <div class="stat-card stat-warning">
+                            <div class="stat-icon-wrapper">⚠️</div>
+                            <div class="stat-info"><h3 id="pendingFees">$0</h3><p>Pending Fees</p></div>
+                        </div>
+                        <div class="stat-card stat-danger">
+                            <div class="stat-icon-wrapper">🏆</div>
+                            <div class="stat-info"><h3 id="totalGraduated">0</h3><p>Graduated Students</p></div>
+                        </div>
+                    </div>
+                    <div class="charts-row">
+                        <div class="card">
+                            <h3>📈 Weekly Attendance</h3>
+                            <div class="chart-container"><canvas id="attendanceChart"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <h3>💰 Monthly Finance</h3>
+                            <div class="chart-container"><canvas id="financeChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STAFF SECTION -->
+                <div id="staffSection" class="section">
+                    <div class="card">
+                        <h3> Staff & Payroll Management</h3>
+                        <form id="staffForm">
+                            <div id="staffMessage" class="message-box"></div>
+                            <input type="hidden" id="staffId">
+                            <div class="form-row">
+                                <div class="form-group"><label>Full Name *</label><input type="text" id="staffName" required></div>
+                                <div class="form-group"><label>Username *</label><input type="text" id="staffUsername" required></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Password *</label><input type="password" id="staffPassword" required></div>
+                                <div class="form-group">
+                                    <label>Role *</label>
+                                    <select id="staffRole" required>
+                                        <option value="">Select Role *</option>
+                                        <option value="manager">Administrator</option>
+                                        <option value="finance">المحاسب</option>
+                                        <option value="teacher_class_omar">معلم - فصل عمر</option>
+                                        <option value="teacher_class_abubakar">معلم - فصل ابوبكر</option>
+                                        <option value="teacher_class_khadija">معلم - فصل خديجة</option>
+                                        <option value="teacher_class_hijaa1">معلم - فصل الهجاء الأول</option>
+                                        <option value="teacher_class_hijaa2">معلم - فصل الهجاء الثاني</option>
+                                        <option value="teacher_class_tasis">معلم - فصل التأسيس</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Salary ($)</label><input type="number" id="staffSalary" value="0"></div>
+                                <div class="form-group"><label>Phone</label><input type="text" id="staffPhone"></div>
+                            </div>
+                            <div class="form-group">
+                                <label>🔐 User Permissions</label>
+                                <div class="permissions-grid">
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_students" checked> 🎓 Students</label>
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_finance"> 💰 Finance</label>
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_attendance"> ✅ Attendance</label>
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_reports"> 📊 Reports</label>
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_graduated"> 🏆 Graduated</label>
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_settings"> ️ Settings</label>
+                                    <label class="perm-checkbox"><input type="checkbox" id="perm_archives"> 📁 Archives</label>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" id="saveStaffBtn" class="btn-primary">
+                                    <span id="saveStaffText">Save Staff</span>
+                                    <span id="saveStaffSpinner" class="spinner" style="display:none;"></span>
+                                </button>
+                                <button type="button" class="btn-secondary" onclick="cancelStaffEdit()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>System Users</h3>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Permissions</th><th>Salary</th><th>Actions</th></tr></thead>
+                                <tbody id="staffTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REGISTRATION SECTION -->
+                <div id="registrationSection" class="section">
+                    <div class="card">
+                        <h3>📝 Student Registration</h3>
+                        <form id="registrationForm">
+                            <div id="regMessage" class="message-box"></div>
+                            <input type="hidden" id="studentId">
+                            <div class="form-row">
+                                <div class="form-group"><label>Full Name *</label><input type="text" id="studentName" required></div>
+                                <div class="form-group"><label>Age *</label><input type="number" id="studentAge" min="3" max="100" required></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Gender *</label>
+                                    <select id="studentGender" required>
+                                        <option value="">Select Gender *</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Class *</label>
+                                    <select id="studentClass" required>
+                                        <option value="">Select Class *</option>
+                                        <option value="فصل عمر">فصل عمر</option>
+                                        <option value="فصل ابوبكر">فصل ابوبكر</option>
+                                        <option value="فصل خديجة">فصل خديجة</option>
+                                        <option value="فصل الهجاء الأول">فصل الهجاء الأول</option>
+                                        <option value="فصل الهجاء الثاني">فصل الهجاء الثاني</option>
+                                        <option value="فصل التأسيس">فصل التأسيس</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Shift *</label>
+                                    <select id="studentShift" required>
+                                        <option value="">Select Shift *</option>
+                                        <option value="Early Morning">Early Morning</option>
+                                        <option value="Morning">Morning</option>
+                                        <option value="Afternoon">Afternoon</option>
+                                        <option value="Full Time">Full Time</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Student Type *</label>
+                                    <select id="studentType" required onchange="toggleFeeInput()">
+                                        <option value="Regular">Regular (Paying)</option>
+                                        <option value="Scholarship">Scholarship (Free)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" id="feeInputGroup">
+                                <label>Monthly Fee ($)</label>
+                                <input type="number" id="studentFee" value="0" step="0.01">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Guardian Name *</label><input type="text" id="guardianName" required></div>
+                                <div class="form-group"><label>Guardian Phone *</label><input type="text" id="guardianPhone" required></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Enrollment Date *</label><input type="date" id="enrollmentDate" required></div>
+                                <div class="form-group"><label>Address</label><input type="text" id="studentAddress"></div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" id="saveStudentBtn" class="btn-primary">
+                                    <span id="saveStudentText">Register Student</span>
+                                    <span id="saveStudentSpinner" class="spinner" style="display:none;"></span>
+                                </button>
+                                <button type="button" class="btn-secondary" onclick="cancelStudentEdit()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- STUDENTS LIST SECTION -->
+                <div id="studentsSection" class="section">
+                    <div class="card">
+                        <h3>🎓 Students List</h3>
+                        <div class="search-box">
+                            <input type="text" id="searchStudents" placeholder="🔍 Search by name or phone...">
+                            <select id="filterClass">
+                                <option value="">All Classes</option>
+                                <option value="فصل عمر">فصل عمر</option>
+                                <option value="فصل ابوبكر">فصل ابوبكر</option>
+                                <option value="فصل خديجة">فصل خديجة</option>
+                                <option value="فصل الهجاء الأول">فصل الهجاء الأول</option>
+                                <option value="فصل الهجاء الثاني">فصل الهجاء الثاني</option>
+                                <option value="فصل التأسيس">فصل التأسيس</option>
+                            </select>
+                            <select id="filterFinancialStatus">
+                                <option value="">All Status</option>
+                                <option value="paid">Paid</option>
+                                <option value="pending">Pending</option>
+                                <option value="unpaid">Unpaid</option>
+                                <option value="free">Free/Scholarship</option>
+                            </select>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Name</th><th>Class</th><th>Shift</th><th>Guardian</th><th>Phone</th><th>Fee Status</th><th>Actions</th></tr></thead>
+                                <tbody id="studentsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRADUATED SECTION -->
+                <div id="graduatedSection" class="section">
+                    <div class="card">
+                        <h3> Mark Student as Graduated</h3>
+                        <div class="search-box">
+                            <input type="text" id="gradSearchStudent" placeholder="🔍 Search student...">
+                            <select id="gradFilterClass">
+                                <option value="">All Classes</option>
+                                <option value="فصل عمر">فصل عمر</option>
+                                <option value="فصل ابوبكر">فصل ابوبكر</option>
+                                <option value="فصل خديجة">فصل خديجة</option>
+                                <option value="فصل الهجاء الأول">فصل الهجاء الأول</option>
+                                <option value="فصل الهجاء الثاني">فصل الهجاء الثاني</option>
+                                <option value="فصل التأسيس">فصل التأسيس</option>
+                            </select>
+                        </div>
+                        <div id="selectedGradStudent" class="student-info-card" style="display:none;">
+                            <div class="info-row"><span>Name:</span><span id="gradStudentName"></span></div>
+                            <div class="info-row"><span>Class:</span><span id="gradStudentClass"></span></div>
+                            <div class="info-row"><span>Enrollment:</span><span id="gradEnrollmentDate"></span></div>
+                        </div>
+                        <form id="graduationForm" style="display:none; margin-top:20px;">
+                            <div id="gradMessage" class="message-box"></div>
+                            <input type="hidden" id="gradStudentId">
+                            <div class="form-row">
+                                <div class="form-group"><label>Graduation Date *</label><input type="date" id="graduationDate" required></div>
+                                <div class="form-group">
+                                    <label>Graduation Level *</label>
+                                    <select id="graduationLevel" required>
+                                        <option value="">Graduation Level *</option>
+                                        <option value="Quran Memorization">Quran Memorization</option>
+                                        <option value="Tajweed">Tajweed</option>
+                                        <option value="Islamic Studies">Islamic Studies</option>
+                                        <option value="Complete Program">Complete Program</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group"><label>Notes</label><textarea id="graduationNotes" rows="3"></textarea></div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Mark as Graduated</button>
+                                <button type="button" class="btn-secondary" onclick="cancelGraduation()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Graduated Students List</h3>
+                        <p id="noGraduatedMessage" class="no-data">No graduated students yet</p>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Name</th><th>Class</th><th>Graduation Date</th><th>Level</th><th>Actions</th></tr></thead>
+                                <tbody id="graduatedTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ATTENDANCE SECTION -->
+                <div id="attendanceSection" class="section">
+                    <div class="card">
+                        <h3>✅ Daily Attendance</h3>
+                        <div class="date-selector">
+                            <div class="form-group"><label>Date</label><input type="date" id="attendanceDate"></div>
+                            <div class="form-group">
+                                <label>Class</label>
+                                <select id="attendanceClass">
+                                    <option value="">Select Class...</option>
+                                    <option value="فصل عمر">فصل عمر</option>
+                                    <option value="فصل ابوبكر">فصل ابوبكر</option>
+                                    <option value="فصل خديجة">فصل خديجة</option>
+                                    <option value="فصل الهجاء الأول">فصل الهجاء الأول</option>
+                                    <option value="فصل الهجاء الثاني">فصل الهجاء الثاني</option>
+                                    <option value="فصل التأسيس">فصل التأسيس</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Shift</label>
+                                <select id="attendanceShift">
+                                    <option value="Early Morning">Early Morning</option>
+                                    <option value="Morning">Morning</option>
+                                    <option value="Afternoon">Afternoon</option>
+                                    <option value="Full Time">Full Time</option>
+                                </select>
+                            </div>
+                            <button id="loadAttendanceBtn" class="btn-primary" style="margin-bottom:20px;">Load Students</button>
+                        </div>
+                        <div id="attMessage" class="message-box"></div>
+                        <div id="attendanceCard" class="table-container" style="display:none; margin-top:20px;">
+                            <table>
+                                <thead><tr><th>Student Name</th><th>Class</th><th>Status</th></tr></thead>
+                                <tbody id="attendanceTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="saveAttendanceActions" class="form-actions" style="display:none; margin-top:20px;">
+                            <button id="saveAttendanceBtn" class="btn-primary">💾 Save Attendance</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FINANCE SECTION -->
+                <div id="financeSection" class="section">
+                    <div class="card">
+                        <h3>💰 Record New Payment</h3>
+                        <div class="search-box" style="position:relative;">
+                            <input type="text" id="financeSearchStudent" placeholder="🔍 Search student by name..." style="position:relative;">
+                            <div id="financeAutocomplete" class="autocomplete-dropdown" style="display:none;"></div>
+                            <select id="financeFilterClass">
+                                <option value="">All Classes</option>
+                                <option value="فصل عمر">فصل عمر</option>
+                                <option value="فصل ابوبكر">فصل ابوبكر</option>
+                                <option value="فصل خديجة">فصل خديجة</option>
+                                <option value="فصل الهجاء الأول">فصل الهجاء الأول</option>
+                                <option value="فصل الهجاء الثاني">فصل الهجاء الثاني</option>
+                                <option value="فصل التأسيس">فصل التأسيس</option>
+                            </select>
+                        </div>
+                        <div id="financeSummaryBoxes" class="finance-summary-grid" style="display:none; margin-top:20px;">
+                            <div class="summary-box box-required"><span class="box-label">Required Fee</span><strong class="box-value" id="finReqDisplay">$0.00</strong></div>
+                            <div class="summary-box box-paid"><span class="box-label">Total Paid</span><strong class="box-value" id="finPaidDisplay">$0.00</strong></div>
+                            <div class="summary-box box-balance"><span class="box-label">Remaining Balance</span><strong class="box-value" id="finBalDisplay">$0.00</strong></div>
+                        </div>
+                        <form id="paymentForm" style="display:none; margin-top:20px;">
+                            <div id="payMessage" class="message-box"></div>
+                            <input type="hidden" id="paymentStudentId">
+                            <input type="hidden" id="paymentId">
+                            <div class="form-row">
+                                <div class="form-group"><label>Amount ($)</label><input type="number" id="paymentAmount" step="0.01" required></div>
+                                <div class="form-group">
+                                    <label>Method *</label>
+                                    <select id="paymentMethod" required>
+                                        <option value="">Method *</option>
+                                        <option value="Cash">Cash</option>
+                                        <option value="Bank">Bank</option>
+                                        <option value="E-Dahab">E-Dahab</option>
+                                        <option value="Zaad">Zaad</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Month *</label>
+                                <select id="paymentMonth" required>
+                                    <option value="">Month *</option>
+                                    <option value="January">January</option><option value="February">February</option>
+                                    <option value="March">March</option><option value="April">April</option>
+                                    <option value="May">May</option><option value="June">June</option>
+                                    <option value="July">July</option><option value="August">August</option>
+                                    <option value="September">September</option><option value="October">October</option>
+                                    <option value="November">November</option><option value="December">December</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" id="savePaymentBtn" class="btn-primary">
+                                    <span id="savePaymentText">Record Payment</span>
+                                    <span id="savePaymentSpinner" class="spinner" style="display:none;"></span>
+                                </button>
+                                <button type="button" class="btn-secondary" onclick="cancelPaymentEdit()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Payment History</h3>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Month</th><th>Amount</th><th>Method</th><th>Actions</th></tr></thead>
+                                <tbody id="paymentsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Record Expenses</h3>
+                        <form id="expenseForm">
+                            <div id="expenseMessage" class="message-box"></div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Expense Category *</label>
+                                    <select id="expenseCategory" required>
+                                        <option value="">Expense Category *</option>
+                                        <option value="Teacher Salary">Teacher Salary</option>
+                                        <option value="Utilities">Utilities</option>
+                                        <option value="School Supplies">School Supplies</option>
+                                        <option value="Rent">Rent</option>
+                                        <option value="Maintenance">Maintenance</option>
+                                        <option value="Transport">Transport</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="form-group"><label>Amount ($)</label><input type="number" id="expenseAmount" step="0.01" required></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Month *</label>
+                                    <select id="expenseMonth" required>
+                                        <option value="">Month *</option>
+                                        <option value="January">January</option><option value="February">February</option>
+                                        <option value="March">March</option><option value="April">April</option>
+                                        <option value="May">May</option><option value="June">June</option>
+                                        <option value="July">July</option><option value="August">August</option>
+                                        <option value="September">September</option><option value="October">October</option>
+                                        <option value="November">November</option><option value="December">December</option>
+                                    </select>
+                                </div>
+                                <div class="form-group"><label>Description</label><input type="text" id="expenseDescription"></div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">💾 Save Expense</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Expenses History</h3>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Month</th><th>Amount</th><th>Actions</th></tr></thead>
+                                <tbody id="expensesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ARCHIVES SECTION -->
+                <div id="archivesSection" class="section">
+                    <div class="card">
+                        <h3>📁 Create Monthly Archive</h3>
+                        <form id="archiveForm">
+                            <div id="archiveMessage" class="message-box"></div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Archive Name *</label><input type="text" id="archiveName" required></div>
+                                <div class="form-group">
+                                    <label>Month *</label>
+                                    <select id="archiveMonth" required>
+                                        <option value="">Month *</option>
+                                        <option value="January">January</option><option value="February">February</option>
+                                        <option value="March">March</option><option value="April">April</option>
+                                        <option value="May">May</option><option value="June">June</option>
+                                        <option value="July">July</option><option value="August">August</option>
+                                        <option value="September">September</option><option value="October">October</option>
+                                        <option value="November">November</option><option value="December">December</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Year *</label>
+                                <input type="number" id="archiveYear" min="2020" max="2030" required>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">📁 Create Archive</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Saved Archives</h3>
+                        <p id="noArchivesMessage" class="no-data">No archives yet</p>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Archive Name</th><th>Month</th><th>Year</th><th>Created Date</th><th>Actions</th></tr></thead>
+                                <tbody id="archivesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REPORTS SECTION -->
+                <div id="reportsSection" class="section">
+                    <div class="card">
+                        <h3>📊 Generate Report</h3>
+                        <div class="search-box">
+                            <select id="reportType">
+                                <option value="students">Students</option>
+                                <option value="finance">Finance</option>
+                                <option value="attendance">Attendance</option>
+                                <option value="graduated">Graduated</option>
+                            </select>
+                            <select id="reportClass">
+                                <option value="">All Classes</option>
+                                <option value="فصل عمر">فصل عمر</option>
+                                <option value="فصل ابوبكر">فصل ابوبكر</option>
+                                <option value="فصل خديجة">فصل خديجة</option>
+                                <option value="فصل الهجاء الأول">فصل الهجاء الأول</option>
+                                <option value="فصل الهجاء الثاني">فصل الهجاء الثاني</option>
+                                <option value="فصل التأسيس">فصل التأسيس</option>
+                            </select>
+                            <select id="reportMonth">
+                                <option value="">All Months</option>
+                                <option value="January">January</option><option value="February">February</option>
+                                <option value="March">March</option><option value="April">April</option>
+                                <option value="May">May</option><option value="June">June</option>
+                                <option value="July">July</option><option value="August">August</option>
+                                <option value="September">September</option><option value="October">October</option>
+                                <option value="November">November</option><option value="December">December</option>
+                            </select>
+                            <button class="btn-primary" onclick="generateReport()">Generate Report</button>
+                            <button class="btn-secondary" onclick="exportReportCSV()">Download CSV</button>
+                            <button class="btn-secondary" onclick="window.print()">🖨️ Print</button>
+                        </div>
+                        <div id="reportContent" style="display:none; margin-top:20px;"></div>
+                    </div>
+                </div>
+
+                <!-- ABOUT SECTION -->
+                <div id="aboutSection" class="section">
+                    <div class="card about-card">
+                        <div class="about-header">
+                            <img src="logo.png" alt="Logo" class="about-logo">
+                            <h2 class="school-name-arabic">مركز دار السعادة</h2>
+                            <p class="school-name-english">MARKAZ DAARU SACAADA</p>
+                            <p class="school-subtitle">School Management System</p>
+                        </div>
+                        <div class="about-content">
+                            <h3>System Overview</h3>
+                            <p>This comprehensive School Management System is designed specifically for Markaz Daaru Sacaada.</p>
+                            <h3>Key Features</h3>
+                            <ul>
+                                <li> Student Management & Excel bulk upload</li>
+                                <li>✅ Smart Attendance (4 shifts)</li>
+                                <li>💰 Financial Management & Reports</li>
+                                <li>📁 Monthly Archives & Graduation Tracking</li>
+                            </ul>
+                            <h3>Classes Available</h3>
+                            <div class="classes-grid">
+                                <div class="class-item">فصل عمر</div>
+                                <div class="class-item">فصل ابوبكر</div>
+                                <div class="class-item">فصل خديجة</div>
+                                <div class="class-item">فصل الهجاء الأول</div>
+                                <div class="class-item">فصل الهجاء الثاني</div>
+                                <div class="class-item">فصل التأسيس</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SETTINGS SECTION -->
+                <div id="settingsSection" class="section">
+                    <div class="card">
+                        <h3>⚙️ System Settings</h3>
+                        <form id="settingsForm">
+                            <div id="settingsMessage" class="message-box"></div>
+                            <div class="form-row">
+                                <div class="form-group"><label>School Name (Arabic)</label><input type="text" id="settingSchoolName"></div>
+                                <div class="form-group"><label>Monthly Fee ($)</label><input type="number" id="settingMonthlyFee" step="0.01"></div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Save Settings</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Appearance & Data</h3>
+                        <div class="settings-actions">
+                            <button class="btn-secondary" onclick="toggleDarkMode()"> Toggle Dark/Light Mode</button>
+                            <button class="btn-secondary" onclick="exportAllData()">📥 Backup Data (JSON)</button>
+                            <label class="btn-secondary" style="cursor:pointer;">
+                                📤 Restore Data
+                                <input type="file" accept=".json" onchange="importAllData(event)" style="display:none;">
+                            </label>
+                            <button class="btn-danger" onclick="clearAllData()">️ Clear All Data</button>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
